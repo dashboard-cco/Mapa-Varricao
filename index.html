@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapa da varrição manual</title>
+<meta name="claude:search" content="Mapa interativo dos 650 circuitos de varrição manual, com o polígono de cada circuito e a linha da sarjeta sobre as ruas e os limites das regiões administrativas. A pessoa filtra por região, turno e frequência, procura um circuito pelo código e clica nele para ver os dados ou abrir o ponto no satélite e no Street View do Google. Cores por frequência e tracejado no turno noturno, como num mapa de setorização ou num visualizador de SIG.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b636b,#9aa7ad);--rule:light-dark(#dfe3e6,#24323a);--teal:light-dark(#0b5d63,#5fc4c9);--map:light-dark(#f4f2ec,#121c20);--via:light-dark(#b9b4a8,#3d4c53);--rod:light-dark(#8f887a,#5d7079);--ra:light-dark(#4b525a,#8fa2aa);--panel:light-dark(#ffffff,#0f1a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:10px max(16px,2vw);border-bottom:1px solid var(--rule)}
+h1{font:400 clamp(22px,3vw,32px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0}
+header p{margin:0;color:var(--mute);font-size:14px}
+#abrir{display:none;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#mapa{background:var(--map);min-height:0;height:100%}
+aside{border-left:1px solid var(--rule);overflow-y:auto;background:var(--panel);padding:16px 18px 28px}
+section{padding-block:14px;border-bottom:1px solid var(--rule)}
+section:last-child{border-bottom:0}
+h2{font-size:14px;font-weight:600;margin:0 0 8px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.nums b{display:block;font:400 30px/1.05 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.nums span{font-size:13px;color:var(--mute)}
+label{font-size:14px}
+select,input[type=search]{width:100%;font:16px Inter,system-ui,sans-serif;padding:9px 10px;min-height:44px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+button{font:500 14px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0d1416);cursor:pointer}
+button.lin{background:transparent;color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.busca{display:flex;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg input{position:absolute;opacity:0}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;border-left:1px solid var(--rule)}
+.seg label:first-of-type{border-left:0}
+.seg input:checked+label{background:var(--teal);color:light-dark(#fff,#0d1416);font-weight:600}
+.seg input:focus-visible+label{outline:3px solid var(--teal);outline-offset:-3px}
+.chk{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--teal);margin:0}
+.cor{width:26px;height:12px;border-radius:2px;flex:none}
+.chk em{font-style:normal;margin-left:auto;color:var(--mute);font-size:13px}
+.acoes{display:flex;gap:8px;margin-top:8px}
+.acoes button{min-height:36px;font-size:13px}
+.traco{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.traco svg{vertical-align:middle;margin-right:6px}
+#carga{position:absolute;z-index:500;left:12px;bottom:12px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 12px;font-size:13px}
+#carga[hidden]{display:none}
+.nota{font-size:13px;color:var(--mute);margin:6px 0 0}
+.goo{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+a.bt{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--teal);border-radius:6px;color:var(--teal);text-decoration:none;font:500 13px Inter,system-ui,sans-serif}
+a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
+#msg{font-size:13px;color:#c0392b;margin:6px 0 0;min-height:1em}
+.leaflet-container{font:14px/1.45 Inter,system-ui,sans-serif;background:var(--map)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px}
+.pop h3{font:400 22px/1.1 "Libre Caslon Text",Georgia,serif;margin:0 0 6px}
+.pop table{border-collapse:collapse;font-size:13px}
+.pop td{padding:2px 10px 2px 0;vertical-align:top}
+.pop td:first-child{color:var(--mute)}
+.leaflet-tooltip.rot{background:transparent;border:0;box-shadow:none;color:var(--ra);font:600 12px Inter,system-ui,sans-serif;text-transform:none;text-shadow:0 0 3px var(--map),0 0 3px var(--map)}
+.leaflet-tooltip.rot:before{display:none}
+.leaflet-tooltip.rua{font-size:12px}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--rule)}
+@media(max-width:800px){
+ main{grid-template-columns:minmax(0,1fr);position:relative}
+ #abrir{display:inline-block}
+ aside{position:absolute;inset:auto 0 0 0;max-height:72%;z-index:800;border-left:0;border-top:1px solid var(--rule);box-shadow:0 -8px 24px rgb(0 0 0/.18);transform:translateY(102%);transition:transform .2s}
+ aside.on{transform:none}
+ header p{display:none}
+}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Mapa da varrição manual</h1>
+ <p>650 circuitos · Varrição Manual · código I6 · cor = frequência, tracejado = noturno</p>
+ <button id="abrir" class="lin" aria-expanded="false" aria-controls="painel">Filtros</button>
+</header>
+<main>
+ <div id="mapa" role="region" aria-label="Mapa dos circuitos"><div id="carga">Carregando o mapa…</div></div>
+ <aside id="painel">
+  <section>
+   <div class="nums">
+    <div><b id="nCirc">–</b><span>circuitos no mapa</span></div>
+    <div><b id="nKm">–</b><span>km de sarjeta</span></div>
+    <div><b id="nDia">–</b><span>diurnos</span></div>
+    <div><b id="nNoite">–</b><span>noturnos</span></div>
+   </div>
+  </section>
+  <section>
+   <h2><label for="codigo">Procurar circuito</label></h2>
+   <form class="busca" id="fBusca">
+    <input type="search" id="codigo" inputmode="numeric" placeholder="Ex.: 136501" autocomplete="off">
+    <button type="submit">Ir</button>
+   </form>
+   <p id="msg" role="status"></p>
+  </section>
+  <section>
+   <h2>Google Maps</h2>
+   <a id="gVista" class="bt" href="https://www.google.com/maps" target="_blank" rel="noopener">Abrir esta área no satélite do Google</a>
+   <p class="nota">Clique num circuito para abrir o ponto no satélite ou no Street View do Google.</p>
+  </section>
+  <section>
+   <h2><label for="area">Região</label></h2>
+   <select id="area"></select>
+  </section>
+  <section>
+   <h2 id="hTurno">Turno</h2>
+   <div class="seg" role="radiogroup" aria-labelledby="hTurno">
+    <input type="radio" name="turno" id="tTodos" value="" checked><label for="tTodos">Todos</label>
+    <input type="radio" name="turno" id="tDiurno" value="Diurno"><label for="tDiurno">Diurno</label>
+    <input type="radio" name="turno" id="tNoturno" value="Noturno"><label for="tNoturno">Noturno</label>
+   </div>
+  </section>
+  <section>
+   <h2>Frequência</h2>
+   <div id="freqs"></div>
+   <div class="acoes"><button type="button" class="lin" id="fTodas">Marcar todas</button><button type="button" class="lin" id="fNenhuma">Desmarcar todas</button></div>
+   <div class="traco">
+    <span><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="currentColor" stroke-width="3"/></svg>Diurno</span>
+    <span><svg width="30" height="8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" stroke="currentColor" stroke-width="3" stroke-dasharray="6 4"/></svg>Noturno</span>
+   </div>
+  </section>
+  <section>
+   <h2 id="hBase">Fundo do mapa</h2>
+   <div class="seg" role="radiogroup" aria-labelledby="hBase" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <input type="radio" name="base" id="bOsm" value="osm" checked><label for="bOsm">Ruas (OpenStreetMap)</label>
+    <input type="radio" name="base" id="bSat" value="sat"><label for="bSat">Satélite</label>
+   </div>
+  </section>
+  <section>
+   <h2>Camadas</h2>
+   <label class="chk"><input type="checkbox" id="cPol" checked>Polígonos dos circuitos</label>
+   <label class="chk"><input type="checkbox" id="cSar" checked>Sarjeta</label>
+   <label class="chk"><input type="checkbox" id="cRa" checked>Limites das regiões administrativas</label>
+  </section>
+  <section>
+   <p class="nota">Fonte: Poligono_Geral e Sargeta_Geral da pasta Argos (17/12/2026) e limites das RAs da base de Brasília. Fundo: OpenStreetMap ou satélite da Esri. O desenho foi simplificado para a web; os KML do sistema não mudam.</p>
+  </section>
+ </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="dados.js"></script>
+<script>
+{
+const RA_DESC={1:"PLANO PILOTO - RA I",5:"SOBRADINHO I - RA V",6:"PLANALTINA - RA VI",7:"PARANOÁ - RA VII",11:"CRUZEIRO - RA XI",14:"SÃO SEBASTIÃO - RA XIV",18:"LAGO NORTE - RA XVIII",22:"SUDOESTE E OCTOGONAL - RA XXII",23:"VARJÃO - RA XXIII",26:"SOBRADINHO II - RA XXVI",28:"ITAPOÃ - RA XXVIII",31:"FERCAL - RA XXXI"};
+const AREAS=[["","Todas as regiões"],["Asa Norte","Asa Norte (Plano Piloto)"],["Asa Sul","Asa Sul (Plano Piloto)"],["11","Cruzeiro"],["31","Fercal"],["28","Itapoã"],["18","Lago Norte"],["6","Planaltina"],["7","Paranoá"],["14","São Sebastião"],["5","Sobradinho I"],["26","Sobradinho II"],["22","Sudoeste e Octogonal"],["23","Varjão"]];
+const FREQ=[["Diário","#f2a900"],["Segunda, Quarta e Sexta","#d0219b"],["Terça, Quinta e Sábado","#e3c600"],["Segunda e Quinta","#1f6feb"],["Terça e Sexta","#1b7f3b"],["Quarta e Sábado","#8b5a2b"],["Segunda","#6b4fd8"],["Terça","#8a9a1b"],["Quarta","#f0582a"],["Quinta","#19b5a5"],["Sexta","#f59ac0"],["Sábado","#2a9fd6"],["Domingo","#7a1f3d"]];
+const COR=Object.fromEntries(FREQ);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fmt=(n,d=0)=>n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+let st={area:"",turno:"",freqs:FREQ.map(f=>f[0]),pol:true,sar:true,via:false,ra:true,base:"osm"};
+const dados={pol:[],sar:[]};
+const km={};
+
+const css=v=>{const d=document.createElement("i");d.style.color=`var(${v})`;document.body.append(d);const c=getComputedStyle(d).color;d.remove();return c};
+const bg={};
+const map=L.map("mapa",{preferCanvas:true,zoomControl:true,attributionControl:true}).setView([-15.78,-47.85],11);
+const rend=L.canvas({padding:0.3,tolerance:6});
+const BASES={osm:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
+ sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,attribution:"Imagem &copy; Esri, Maxar, Earthstar Geographics"})};
+function base(){for(const k in BASES){if(k===st.base)BASES[k].addTo(map);else map.removeLayer(BASES[k])}}
+const gRa=L.layerGroup().addTo(map),gRod=L.layerGroup(),gUrb=L.layerGroup(),gPol=L.layerGroup().addTo(map),gSar=L.layerGroup().addTo(map),gSel=L.layerGroup().addTo(map);
+
+const passa=p=>(st.area===""||(st.area===p.a)||(String(p.ra)===st.area))&&(st.turno===""||p.t===st.turno)&&st.freqs.includes(p.f);
+const estRa=f=>({renderer:rend,color:css("--ra"),weight:bg.serv.has(f.properties.c)?1.6:.8,opacity:bg.serv.has(f.properties.c)?.9:.45,fill:false,dashArray:"8 4"});
+const estVia=f=>f.properties.k==="r"?{renderer:rend,color:css("--rod"),weight:2.2,opacity:.9}:{renderer:rend,color:css("--via"),weight:1,opacity:.9};
+function fundo(){for(const g of [gRa,gRod,gUrb])if(map.hasLayer(g))g.eachLayer(l=>l.bringToBack())}
+function tema(){bg.ra?.setStyle(estRa);bg.rod?.setStyle(estVia);bg.urb?.setStyle(estVia);gSel.eachLayer(l=>l.setStyle({color:css("--ink")}))}
+new MutationObserver(tema).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",tema);
+const estPol=f=>({renderer:rend,color:COR[f.properties.f]||"#888",weight:1.2,opacity:.9,fillOpacity:.28,dashArray:f.properties.t==="Noturno"?"5 4":null});
+const estSar=f=>({renderer:rend,color:COR[f.properties.f]||"#888",weight:3,opacity:1,dashArray:f.properties.t==="Noturno"?"7 5":null,lineCap:"butt"});
+
+const gm=(la,lo,z)=>`https://www.google.com/maps/@?api=1&map_action=map&center=${la.toFixed(6)},${lo.toFixed(6)}&zoom=${z}&basemap=satellite`;
+const sv=(la,lo)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la.toFixed(6)},${lo.toFixed(6)}`;
+function popup(p,ll){
+ const rows=[["Nome",p.c],["Descrição",RA_DESC[p.ra]],...(p.a?[["Área",p.a]]:[]),["Tipo serviço","Varrição Manual"],["Código","I6"],["Frequência",p.f],["Turno",p.t],...(km[p.c]!=null?[["Sarjeta",fmt(km[p.c],2)+" km"]]:[])];
+ return `<div class="pop"><h3>${esc(p.c)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table><div class="goo"><a class="bt" href="${esc(gm(ll.lat,ll.lng,18))}" target="_blank" rel="noopener">Satélite do Google</a><a class="bt" href="${esc(sv(ll.lat,ll.lng))}" target="_blank" rel="noopener">Street View</a></div></div>`;
+}
+function marca(c,latlng){
+ gSel.clearLayers();
+ const fs=[...dados.pol,...dados.sar].filter(f=>f.properties.c===c);
+ const g=L.geoJSON(fs,{style:()=>({renderer:rend,color:css("--ink"),weight:4,fill:false,opacity:1}),interactive:false}).addTo(gSel);
+ const p=fs[0].properties;
+ const pos=latlng||g.getBounds().getCenter();
+ L.popup({maxWidth:300}).setLatLng(pos).setContent(popup(p,pos)).openOn(map);
+ return g;
+}
+const clique=f=>(e)=>{L.DomEvent.stopPropagation(e);marca(f.properties.c,e.latlng)};
+
+function desenha(){
+ gPol.clearLayers();gSar.clearLayers();
+ const pol=dados.pol.filter(f=>passa(f.properties)),sar=dados.sar.filter(f=>passa(f.properties));
+ if(st.pol)L.geoJSON(pol,{style:estPol,onEachFeature:(f,l)=>l.on("click",clique(f))}).addTo(gPol);
+ if(st.sar)L.geoJSON(sar,{style:estSar,onEachFeature:(f,l)=>l.on("click",clique(f))}).addTo(gSar);
+ const vis=new Set(pol.map(f=>f.properties.c));sar.forEach(f=>vis.add(f.properties.c));
+ const todos=[...vis];
+ const turno=c=>(dados.pol.find(f=>f.properties.c===c)||{}).properties?.t;
+ $("nCirc").textContent=fmt(todos.length);
+ $("nKm").textContent=fmt(sar.reduce((s,f)=>s+f.properties.m,0)/1000,0);
+ $("nDia").textContent=fmt(todos.filter(c=>turno(c)==="Diurno").length);
+ $("nNoite").textContent=fmt(todos.filter(c=>turno(c)==="Noturno").length);
+ contaFreq();
+}
+function contaFreq(){
+ for(const [f] of FREQ){
+  const n=dados.pol.filter(x=>x.properties.f===f&&(st.area===""||st.area===x.properties.a||String(x.properties.ra)===st.area)&&(st.turno===""||x.properties.t===st.turno)).length;
+  const el=document.querySelector(`[data-n="${CSS.escape(f)}"]`);if(el)el.textContent=fmt(n);
+ }
+}
+function vias(){
+ const z=map.getZoom(),on=st.via;
+ if(on&&!map.hasLayer(gRod))gRod.addTo(map);if(!on&&map.hasLayer(gRod))map.removeLayer(gRod);
+ const u=on&&z>=13;
+ if(u&&!map.hasLayer(gUrb))gUrb.addTo(map);if(!u&&map.hasLayer(gUrb))map.removeLayer(gUrb);
+ fundo();
+}
+map.on("zoomend",vias);
+function gLink(){const c=map.getCenter();$("gVista").href=gm(c.lat,c.lng,Math.min(20,Math.max(3,Math.round(map.getZoom()))))}
+map.on("moveend",gLink);
+for(const ev of ["pointerdown","focus","click"])$("gVista").addEventListener(ev,gLink);
+
+function montaPainel(){
+ $("area").innerHTML=AREAS.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
+ $("freqs").innerHTML=FREQ.map(([f,c],i)=>`<label class="chk"><input type="checkbox" id="fq${i}" value="${esc(f)}" checked><span class="cor" style="background:${c}"></span>${esc(f)}<em data-n="${esc(f)}"></em></label>`).join("");
+}
+function aplicaUi(){
+ $("area").value=st.area;
+ document.querySelectorAll('input[name=turno]').forEach(r=>r.checked=r.value===st.turno);
+ FREQ.forEach((f,i)=>$("fq"+i).checked=st.freqs.includes(f[0]));
+ $("cPol").checked=st.pol;$("cSar").checked=st.sar;document.querySelectorAll('input[name=base]').forEach(r=>r.checked=r.value===st.base);$("cRa").checked=st.ra;
+}
+function liga(){
+ $("area").addEventListener("change",e=>{st.area=e.target.value;desenha();enquadra()});
+ document.querySelectorAll('input[name=turno]').forEach(r=>r.addEventListener("change",()=>{st.turno=r.value;desenha()}));
+ $("freqs").addEventListener("change",()=>{st.freqs=FREQ.filter((f,i)=>$("fq"+i).checked).map(f=>f[0]);desenha()});
+ $("fTodas").addEventListener("click",()=>{st.freqs=FREQ.map(f=>f[0]);aplicaUi();desenha()});
+ $("fNenhuma").addEventListener("click",()=>{st.freqs=[];aplicaUi();desenha()});
+ $("cPol").addEventListener("change",e=>{st.pol=e.target.checked;desenha()});
+ $("cSar").addEventListener("change",e=>{st.sar=e.target.checked;desenha()});
+ document.querySelectorAll('input[name=base]').forEach(r=>r.addEventListener("change",()=>{st.base=r.value;base()}));
+ $("cRa").addEventListener("change",e=>{st.ra=e.target.checked;st.ra?gRa.addTo(map):map.removeLayer(gRa);fundo()});
+ $("fBusca").addEventListener("submit",e=>{
+  e.preventDefault();const c=parseInt($("codigo").value.replace(/\D/g,""),10);
+  const ok=dados.pol.some(f=>f.properties.c===c)||dados.sar.some(f=>f.properties.c===c);
+  if(!ok){$("msg").textContent=$("codigo").value?"Circuito não encontrado.":"";return}
+  $("msg").textContent="";
+  const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30]});
+  if(innerWidth<=800)abre(false);
+ });
+ $("abrir").addEventListener("click",()=>abre(!$("painel").classList.contains("on")));
+ map.on("click",()=>gSel.clearLayers());
+ map.on("popupclose",()=>gSel.clearLayers());
+}
+function irHash(){
+ const m=location.hash.match(/^#c(\d+)$/);if(!m||!dados.pol.length)return;
+ const c=+m[1];if(!dados.pol.some(f=>f.properties.c===c))return;
+ const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30]});
+}
+addEventListener("hashchange",irHash);
+function abre(on){$("painel").classList.toggle("on",on);$("abrir").setAttribute("aria-expanded",on);$("abrir").textContent=on?"Fechar":"Filtros"}
+function enquadra(){
+ const fs=dados.pol.filter(f=>passa(f.properties));
+ if(fs.length)map.fitBounds(L.geoJSON(fs).getBounds(),{padding:[20,20]});
+}
+
+async function baixa(url,nome,prog){
+ const r=await fetch(url);if(!r.ok)throw new Error(nome);
+ const rd=r.body.getReader();const partes=[];let n=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);n+=value.length;prog(nome,n)}
+ const buf=new Uint8Array(n);let o=0;for(const p of partes){buf.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(buf));
+}
+const recebido={};
+const prog=(nome,n)=>{recebido[nome]=n;const t=Object.values(recebido).reduce((a,b)=>a+b,0);$("carga").textContent=`Carregando ${nome}… ${fmt(t/1048576,1)} MB recebidos`};
+
+async function start(salvo){
+ if(salvo&&salvo.st)st=Object.assign(st,salvo.st);
+ montaPainel();aplicaUi();liga();gLink();
+ window.claude?.hot?.snapshot?.(()=>({st}));
+ addEventListener("claude:export",e=>e.detail.setRows("#mapa",dados.pol.map(f=>({"Nome":String(f.properties.c),"Descrição":RA_DESC[f.properties.ra],"Área":f.properties.a,"Tipo serviço":"Varrição Manual","Código":"I6","Frequência":f.properties.f,"Turno":f.properties.t,"Sarjeta (km)":km[f.properties.c]!=null?fmt(km[f.properties.c],2):""}))));
+ try{
+  base();const ras=window.DADOS.ras;
+  bg.serv=new Set(Object.keys(RA_DESC).map(Number));
+  bg.ra=L.geoJSON(ras,{interactive:false,style:estRa,
+   onEachFeature:(f,l)=>{if(bg.serv.has(f.properties.c))l.bindTooltip(f.properties.n,{permanent:true,direction:"center",className:"rot"})}}).addTo(gRa);
+  if(!st.ra)map.removeLayer(gRa);
+  dados.pol=window.DADOS.pol;
+  dados.sar=window.DADOS.sar;
+  dados.sar.forEach(f=>km[f.properties.c]=f.properties.m/1000);
+  desenha();
+  if(st.area)enquadra();else map.fitBounds(L.geoJSON(dados.pol).getBounds(),{padding:[20,20]});
+  irHash();
+  $("carga").hidden=true;
+ }catch(err){$("carga").textContent="Não foi possível carregar o mapa ("+err.message+"). Recarregue a página."}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
