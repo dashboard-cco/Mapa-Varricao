@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Mapa da varrição manual</title>
-<meta name="claude:search" content="Mapa interativo dos 650 circuitos de varrição manual, com o polígono de cada circuito e a linha da sarjeta sobre as ruas e os limites das regiões administrativas. A pessoa filtra por região, turno e frequência, procura um circuito pelo código e clica nele para ver os dados ou abrir o ponto no satélite e no Street View do Google. Cores por frequência e tracejado no turno noturno, como num mapa de setorização ou num visualizador de SIG.">
+<meta name="claude:search" content="Mapa interativo dos 650 circuitos de varrição manual, com o polígono de cada circuito e a linha da sarjeta sobre as ruas e os limites das regiões administrativas. A pessoa digita um VM e vê os circuitos dele em cada dia da semana, vê a rota sugerida para os varredores, filtra por região, turno e frequência, procura um circuito pelo código e clica nele para ver os dados ou abrir o ponto no satélite e no Street View do Google. Cores por frequência e tracejado no turno noturno, como num mapa de setorização ou num visualizador de SIG.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400&display=swap">
@@ -19,7 +19,7 @@ header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:10px
 h1{font:400 clamp(22px,3vw,32px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0}
 header p{margin:0;color:var(--mute);font-size:14px}
 #abrir{display:none;margin-left:auto}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0;position:relative}
 #mapa{background:var(--map);min-height:0;height:100%}
 aside{border-left:1px solid var(--rule);overflow-y:auto;background:var(--panel);padding:16px 18px 28px}
 section{padding-block:14px;border-bottom:1px solid var(--rule)}
@@ -65,6 +65,28 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
 .leaflet-tooltip.rot{background:transparent;border:0;box-shadow:none;color:var(--ra);font:600 12px Inter,system-ui,sans-serif;text-transform:none;text-shadow:0 0 3px var(--map),0 0 3px var(--map)}
 .leaflet-tooltip.rot:before{display:none}
 .leaflet-tooltip.rua{font-size:12px}
+.dias{display:grid;gap:4px;margin-top:10px}
+.dias button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;text-align:left;background:transparent;color:var(--ink);border-color:var(--rule);font-weight:400}
+.dias button b{width:38px;font-weight:600}
+.dias button .cor{width:14px;height:14px}
+.dias button em{font-style:normal;margin-left:auto;color:var(--teal);font-size:13px}
+.dias button:not(:disabled):hover,.dias button.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.dias button:disabled{color:var(--mute);cursor:default}
+.vmt{font-size:14px;margin:10px 0 0}
+.vmt b{font-size:16px}
+#msgVm{font-size:13px;color:#c0392b;margin:6px 0 0;min-height:1em}
+#rota{position:absolute;z-index:600;left:12px;bottom:26px;width:min(400px,calc(100% - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;box-shadow:0 4px 18px rgb(0 0 0/.22);font-size:13px;cursor:default}
+#rota[hidden]{display:none}
+#rota h2{font-size:16px;margin:0 36px 6px 0}
+#rota p{margin:3px 0}
+#rota input[type=range]{width:100%;min-height:32px;accent-color:var(--teal);margin:4px 0 0}
+#rota .goo{margin-top:6px}
+#rota .goo button,#rota .goo a{min-height:40px;font-size:13px;padding:0 10px}
+#rX{position:absolute;top:4px;right:4px;border:0;background:transparent;color:var(--ink);font-size:20px;min-height:40px;width:40px;padding:0}
+.bola{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px/1 Inter,system-ui,sans-serif;margin-right:6px;flex:none}
+.pino{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 5px rgb(0 0 0/.5)}
+.seta svg{display:block}
+.leaflet-tooltip.cod{background:var(--panel);color:var(--ink);border:1px solid var(--rule);font:600 12px Inter,system-ui,sans-serif;padding:2px 6px}
 .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--rule)}
 @media(max-width:800px){
  main{grid-template-columns:minmax(0,1fr);position:relative}
@@ -80,10 +102,20 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
 <header>
  <h1>Mapa da varrição manual</h1>
  <p>650 circuitos · Varrição Manual · código I6 · cor = frequência, tracejado = noturno</p>
- <button id="abrir" class="lin" aria-expanded="false" aria-controls="painel">Filtros</button>
+ <button id="abrir" class="lin" aria-expanded="false" aria-controls="painel">Buscar</button>
 </header>
 <main>
  <div id="mapa" role="region" aria-label="Mapa dos circuitos"><div id="carga">Carregando o mapa…</div></div>
+ <div id="rota" role="region" aria-label="Rota do circuito" hidden>
+  <button type="button" id="rX" aria-label="Fechar a rota">×</button>
+  <h2 id="rTit"></h2>
+  <p><span class="bola" style="background:#15803d">I</span><span id="rIni"></span></p>
+  <p><span class="bola" style="background:#b91c1c">F</span><span id="rFim"></span></p>
+  <p id="rKm"></p>
+  <input type="range" id="rPos" min="0" max="1000" value="0" aria-label="Posição na rota">
+  <div class="goo"><button type="button" id="rPlay">▶ Percorrer</button><a class="bt" id="rIr" target="_blank" rel="noopener">Ir ao início</a><button type="button" class="lin" id="rGps">Onde estou</button></div>
+  <p class="nota">Azul: varrendo, um varredor de cada lado da rua. Pontilhado: só andando. Rota sugerida; confira em campo.</p>
+ </div>
  <aside id="painel">
   <section>
    <div class="nums">
@@ -92,6 +124,16 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
     <div><b id="nDia">–</b><span>diurnos</span></div>
     <div><b id="nNoite">–</b><span>noturnos</span></div>
    </div>
+  </section>
+  <section>
+   <h2><label for="vm">Procurar por VM</label></h2>
+   <form class="busca" id="fVm">
+    <input type="search" id="vm" placeholder="Ex.: 338" autocomplete="off" list="vms">
+    <button type="submit">Ver</button>
+   </form>
+   <datalist id="vms"></datalist>
+   <p id="msgVm" role="status"></p>
+   <div id="vmInfo" hidden></div>
   </section>
   <section>
    <h2><label for="codigo">Procurar circuito</label></h2>
@@ -141,12 +183,13 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
    <label class="chk"><input type="checkbox" id="cRa" checked>Limites das regiões administrativas</label>
   </section>
   <section>
-   <p class="nota">Fonte: Poligono_Geral e Sargeta_Geral da pasta Argos (17/12/2026) e limites das RAs da base de Brasília. Fundo: OpenStreetMap ou satélite da Esri. O desenho foi simplificado para a web; os KML do sistema não mudam.</p>
+   <p class="nota">Fonte: Poligono_Geral e Sargeta_Geral da pasta Argos (17/12/2026) e limites das RAs da base de Brasília. VM e dias: escala 5x2 nova (distribuição de 22/12/2026). Rotas: calculadas em 29/12/2026 sobre a rota planejada, do ponto de início ao de fim. Fundo: OpenStreetMap ou satélite da Esri. O desenho foi simplificado para a web; os KML do sistema não mudam.</p>
   </section>
  </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="dados.js"></script>
+<script src="escala.js?v=2912"></script>
 <script>
 {
 const RA_DESC={1:"PLANO PILOTO - RA I",5:"SOBRADINHO I - RA V",6:"PLANALTINA - RA VI",7:"PARANOÁ - RA VII",11:"CRUZEIRO - RA XI",14:"SÃO SEBASTIÃO - RA XIV",18:"LAGO NORTE - RA XVIII",22:"SUDOESTE E OCTOGONAL - RA XXII",23:"VARJÃO - RA XXIII",26:"SOBRADINHO II - RA XXVI",28:"ITAPOÃ - RA XXVIII",31:"FERCAL - RA XXXI"};
@@ -157,7 +200,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const fmt=(n,d=0)=>n.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
 
-let st={area:"",turno:"",freqs:FREQ.map(f=>f[0]),pol:true,sar:true,via:false,ra:true,base:"osm"};
+let st={area:"",turno:"",freqs:FREQ.map(f=>f[0]),pol:true,sar:true,via:false,ra:true,base:"osm",vm:"",sem:0,rota:0};
 const dados={pol:[],sar:[]};
 const km={};
 
@@ -168,9 +211,9 @@ const rend=L.canvas({padding:0.3,tolerance:6});
 const BASES={osm:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
  sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,attribution:"Imagem &copy; Esri, Maxar, Earthstar Geographics"})};
 function base(){for(const k in BASES){if(k===st.base)BASES[k].addTo(map);else map.removeLayer(BASES[k])}}
-const gRa=L.layerGroup().addTo(map),gRod=L.layerGroup(),gUrb=L.layerGroup(),gPol=L.layerGroup().addTo(map),gSar=L.layerGroup().addTo(map),gSel=L.layerGroup().addTo(map);
+const gRa=L.layerGroup().addTo(map),gRod=L.layerGroup(),gUrb=L.layerGroup(),gPol=L.layerGroup().addTo(map),gSar=L.layerGroup().addTo(map),gSel=L.layerGroup().addTo(map),gCod=L.layerGroup().addTo(map),gRota=L.layerGroup().addTo(map),gGps=L.layerGroup().addTo(map);
 
-const passa=p=>(st.area===""||(st.area===p.a)||(String(p.ra)===st.area))&&(st.turno===""||p.t===st.turno)&&st.freqs.includes(p.f);
+const passa=p=>st.rota?p.c===st.rota:st.vm?doVm().has(p.c):(st.area===""||(st.area===p.a)||(String(p.ra)===st.area))&&(st.turno===""||p.t===st.turno)&&st.freqs.includes(p.f);
 const estRa=f=>({renderer:rend,color:css("--ra"),weight:bg.serv.has(f.properties.c)?1.6:.8,opacity:bg.serv.has(f.properties.c)?.9:.45,fill:false,dashArray:"8 4"});
 const estVia=f=>f.properties.k==="r"?{renderer:rend,color:css("--rod"),weight:2.2,opacity:.9}:{renderer:rend,color:css("--via"),weight:1,opacity:.9};
 function fundo(){for(const g of [gRa,gRod,gUrb])if(map.hasLayer(g))g.eachLayer(l=>l.bringToBack())}
@@ -183,8 +226,9 @@ const estSar=f=>({renderer:rend,color:COR[f.properties.f]||"#888",weight:3,opaci
 const gm=(la,lo,z)=>`https://www.google.com/maps/@?api=1&map_action=map&center=${la.toFixed(6)},${lo.toFixed(6)}&zoom=${z}&basemap=satellite`;
 const sv=(la,lo)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${la.toFixed(6)},${lo.toFixed(6)}`;
 function popup(p,ll){
- const rows=[["Nome",p.c],["Descrição",RA_DESC[p.ra]],...(p.a?[["Área",p.a]]:[]),["Tipo serviço","Varrição Manual"],["Código","I6"],["Frequência",p.f],["Turno",p.t],...(km[p.c]!=null?[["Sarjeta",fmt(km[p.c],2)+" km"]]:[])];
- return `<div class="pop"><h3>${esc(p.c)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table><div class="goo"><a class="bt" href="${esc(gm(ll.lat,ll.lng,18))}" target="_blank" rel="noopener">Satélite do Google</a><a class="bt" href="${esc(sv(ll.lat,ll.lng))}" target="_blank" rel="noopener">Street View</a></div></div>`;
+ const q=quem(p.c);
+ const rows=[["Nome",p.c],...(q?[["Quem varre",q]]:[]),["Descrição",RA_DESC[p.ra]],...(p.a?[["Área",p.a]]:[]),["Tipo serviço","Varrição Manual"],["Código","I6"],["Frequência",p.f],["Turno",p.t],...(km[p.c]!=null?[["Sarjeta",fmt(km[p.c],2)+" km"]]:[])];
+ return `<div class="pop"><h3>${esc(p.c)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table><div class="goo"><a class="bt" href="${esc(gm(ll.lat,ll.lng,18))}" target="_blank" rel="noopener">Satélite do Google</a><a class="bt" href="${esc(sv(ll.lat,ll.lng))}" target="_blank" rel="noopener">Street View</a><a class="bt" href="#r${p.c}" data-rota="${p.c}">Rota dos varredores</a></div></div>`;
 }
 function marca(c,latlng){
  gSel.clearLayers();
@@ -201,7 +245,7 @@ function desenha(){
  gPol.clearLayers();gSar.clearLayers();
  const pol=dados.pol.filter(f=>passa(f.properties)),sar=dados.sar.filter(f=>passa(f.properties));
  if(st.pol)L.geoJSON(pol,{style:estPol,onEachFeature:(f,l)=>l.on("click",clique(f))}).addTo(gPol);
- if(st.sar)L.geoJSON(sar,{style:estSar,onEachFeature:(f,l)=>l.on("click",clique(f))}).addTo(gSar);
+ if(st.sar&&!st.rota)L.geoJSON(sar,{style:estSar,onEachFeature:(f,l)=>l.on("click",clique(f))}).addTo(gSar);
  const vis=new Set(pol.map(f=>f.properties.c));sar.forEach(f=>vis.add(f.properties.c));
  const todos=[...vis];
  const turno=c=>(dados.pol.find(f=>f.properties.c===c)||{}).properties?.t;
@@ -229,7 +273,108 @@ function gLink(){const c=map.getCenter();$("gVista").href=gm(c.lat,c.lng,Math.mi
 map.on("moveend",gLink);
 for(const ev of ["pointerdown","focus","click"])$("gVista").addEventListener(ev,gLink);
 
+// ---- VM: circuitos de cada dia ----
+const ESC=window.ESCALA||{},DIA=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const semana=v=>ESC[v].s[Math.min(st.sem,ESC[v].s.length-1)];
+const doVm=()=>new Set(ESC[st.vm].s.flat().filter(x=>typeof x==="number"));
+const nomeVm=v=>v.startsWith("FD")?v:"VM "+v;
+function quem(c){
+ const fixo=[],folg=[];
+ for(const v in ESC)if(ESC[v].s.some(s=>s.includes(c)))(ESC[v].fol?folg:fixo).push(nomeVm(v));
+ return fixo.length?fixo.join(", ")+(folg.length?" (folga: "+folg.join(", ")+")":""):folg.join(", ");
+}
+function achaVm(t){
+ t=t.toUpperCase().replace(/^\s*VM/,"").trim();
+ const f=t.match(/^FD\s*-?\s*(\d)$/);if(f)return ESC["FD-"+f[1]]?"FD-"+f[1]:"";
+ if(!/^\d{1,3}$/.test(t))return "";
+ t=t.padStart(3,"0");return ESC[t]?t:"";
+}
+function mostraVm(){
+ const el=$("vmInfo");el.hidden=!st.vm;gCod.clearLayers();
+ if(!st.vm){el.innerHTML="";return}
+ const e=ESC[st.vm],s=semana(st.vm),cor=c=>COR[(dados.pol.find(f=>f.properties.c===c)||{properties:{}}).properties.f]||"#888";
+ el.innerHTML=`<p class="vmt"><b>${esc(nomeVm(st.vm))}</b> · ${e.fol?"folguista":"equipe fixa"} ${esc(e.e)} · ${esc(e.t)}</p>`+
+  (e.s.length>1?`<label for="sem" class="nota">Semana (o domingo muda)</label><select id="sem"><option value="0">Semana 1 (1º, 3º e 5º domingo)</option><option value="1">Semana 2 (2º e 4º domingo)</option></select>`:"")+
+  `<div class="dias">${s.map((c,i)=>typeof c==="number"?`<button type="button" data-c="${c}" class="${c===st.rota?"on":""}"><b>${DIA[i]}</b><span class="cor" style="background:${cor(c)}"></span>${c}<em>ver rota</em></button>`:`<button type="button" disabled><b>${DIA[i]}</b>${c==="R"?"Reserva":c==="FD"?"Folga do domingo":"Folga"}</button>`).join("")}</div>`+
+  `<div class="acoes"><button type="button" class="lin" id="vmX">Voltar a ver todos</button></div>`;
+ if(e.s.length>1){$("sem").value=st.sem;$("sem").onchange=x=>{st.sem=+x.target.value;mostraVm()}}
+ el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>abreRota(+b.dataset.c));
+ $("vmX").onclick=()=>{limpaVm();desenha();enquadra()};
+ if(!st.rota)for(const c of doVm()){const f=dados.pol.find(f=>f.properties.c===c);if(!f)continue;
+  const ds=[...new Set(e.s.flatMap(s=>s.flatMap((x,i)=>x===c?[i]:[])))].sort((a,b)=>a-b).map(i=>DIA[i]).join(", ");
+  L.tooltip({permanent:true,direction:"center",className:"cod",interactive:false}).setLatLng(L.geoJSON(f).getBounds().getCenter()).setContent(`${c}<br>${ds}`).addTo(gCod)}
+}
+function limpaVm(){st.vm="";st.sem=0;$("vm").value="";$("msgVm").textContent="";fechaRota(true);mostraVm();if(/^#(vm|r)/i.test(location.hash))history.replaceState(null,"",location.pathname+location.search)}
+function abreVm(v){fechaRota(true);map.closePopup();st.vm=v;st.sem=0;$("vm").value=v;$("msgVm").textContent="";history.replaceState(null,"","#vm"+v);mostraVm();desenha();enquadra()}
+
+// ---- rota dos varredores ----
+let rt=null,toca=0,prontas=null;
+const carregaRotas=()=>prontas??=new Promise((ok,no)=>{const e=document.createElement("script");e.src="rotas.js?v=2912";e.onload=()=>ok();e.onerror=()=>{prontas=null;no(new Error("rotas.js"))};document.head.append(e)});
+function decod(t){const o=[];let i=0,a=0,b=0;const n=()=>{let r=0,s=0,c;do{c=t.charCodeAt(i++)-63;r|=(c&31)<<s;s+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<t.length){a+=n();b+=n();o.push([a/1e6,b/1e6])}return o}
+const dist=(p,q)=>{const k=Math.PI/180*6371008,x=(q[1]-p[1])*Math.cos(p[0]*Math.PI/180)*k,y=(q[0]-p[0])*k;return Math.hypot(x,y)};
+const pino=(p,t,c)=>L.marker(p,{icon:L.divIcon({className:"",html:`<div class="pino" style="width:28px;height:28px;background:${c}">${t}</div>`,iconSize:[28,28],iconAnchor:[14,14]}),interactive:false,zIndexOffset:500});
+async function abreRota(c){
+ try{await carregaRotas()}catch{$("msg").textContent="Não foi possível carregar as rotas. Verifique a internet e tente de novo.";return}
+ const r=window.ROTAS[c];if(!r)return;
+ para();map.closePopup();gRota.clearLayers();st.rota=c;desenha();mostraVm();
+ const pol=L.layerGroup().addTo(gRota),pts=[];let m=0;
+ const partes=r.p.map(([v,t])=>[v,decod(t)]);
+ for(const [v,l] of partes){
+  if(!v)L.polyline(l,{color:"#fff",weight:6,opacity:.8,interactive:false}).addTo(pol);
+  L.polyline(l,v?{color:"#0b4fd6",weight:5,opacity:.75,interactive:false}:{color:"#444",weight:3,opacity:1,dashArray:"1 7",interactive:false}).addTo(pol);
+  l.forEach((p,i)=>{if(i)m+=dist(l[i-1],p);if(!pts.length||i)pts.push([p,m,v])});
+ }
+ rt={pts,total:m,feito:L.polyline([],{color:"#f2a900",weight:6,interactive:false}).addTo(gRota),eu:L.circleMarker(pts[0][0],{radius:8,color:"#fff",weight:3,fillColor:"#111",fillOpacity:1,interactive:false}),setas:L.layerGroup().addTo(gRota)};
+ const ig=dist(pts[0][0],pts.at(-1)[0])<5;
+ if(ig)pino(pts[0][0],"I/F","#15803d").addTo(gRota);else{pino(pts.at(-1)[0],"F","#b91c1c").addTo(gRota);pino(pts[0][0],"I","#15803d").addTo(gRota)}
+ setas();
+ $("rTit").textContent=`Rota do circuito ${c}${st.vm?" · "+nomeVm(st.vm):""}`;
+ $("rIni").textContent=`${r.i[1]?r.i[1]+" · ":""}${r.i[0]||"início"}`;$("rFim").textContent=`${r.f[1]?r.f[1]+" · ":""}${r.f[0]||"fim"}`;
+ $("rKm").innerHTML=`<b>${fmt(r.v/1000,2)} km</b> varrendo · <b>${fmt(r.d/1000,2)} km</b> só andando`;
+ $("rIr").href=`https://www.google.com/maps/dir/?api=1&destination=${pts[0][0][0].toFixed(6)},${pts[0][0][1].toFixed(6)}`;
+ $("rPos").value=0;$("rota").hidden=false;anda(0);
+ if(!st.vm)history.replaceState(null,"","#r"+c);
+ if(innerWidth<=800)abre(false);
+ const alt=$("rota").offsetHeight;
+ map.fitBounds(L.latLngBounds(pts.map(p=>p[0])),innerWidth<=800?{paddingTopLeft:[20,20],paddingBottomRight:[20,alt+40],maxZoom:18,animate:false}:{paddingTopLeft:[430,30],paddingBottomRight:[30,30],maxZoom:18,animate:false});
+}
+function setas(){ // uma seta a cada ~90 px, no sentido da caminhada
+ if(!rt)return;rt.setas.clearLayers();
+ const passo=Math.max(25,90*156543*Math.cos(15.8*Math.PI/180)/2**map.getZoom());let alvo=passo/2;
+ for(let i=1;i<rt.pts.length;i++){const [a,ma]=rt.pts[i-1],[b,mb,v]=rt.pts[i];
+  if(mb<alvo)continue;
+  if(v&&mb-ma>3){const p=[(a[0]+b[0])/2,(a[1]+b[1])/2],g=Math.atan2((b[1]-a[1])*Math.cos(p[0]*Math.PI/180),b[0]-a[0])*180/Math.PI;
+   L.marker(p,{interactive:false,icon:L.divIcon({className:"seta",iconSize:[16,16],iconAnchor:[8,8],html:`<svg width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(${g.toFixed(0)}deg)"><path d="M8 1 14 14 8 10.5 2 14Z" fill="#fff" stroke="#0b3a9e" stroke-width="1.5"/></svg>`})}).addTo(rt.setas);
+   alvo=mb+passo}
+ }
+}
+function anda(m){
+ const ps=rt.pts,o=[];let i=0;for(;i<ps.length&&ps[i][1]<=m;i++)o.push(ps[i][0]);
+ if(i<ps.length){const [a,ma]=ps[i-1],[b,mb]=ps[i],k=(m-ma)/(mb-ma||1);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}
+ rt.m=m;rt.feito.setLatLngs(m>0?o:[]);rt.eu.setLatLng(o.at(-1));
+ if(m>0&&!gRota.hasLayer(rt.eu))rt.eu.addTo(gRota);if(m<=0)gRota.removeLayer(rt.eu);
+}
+function para(){cancelAnimationFrame(toca);toca=0;$("rPlay").textContent="▶ Percorrer"}
+function tocar(){
+ if(toca)return para();
+ if(rt.m>=rt.total)anda(0);
+ $("rPlay").textContent="❚❚ Parar";let t0=performance.now();const vel=rt.total/60; // a rota inteira em 1 minuto
+ const q=t=>{const m=Math.min(rt.total,rt.m+vel*Math.min(.1,Math.max(0,t-t0)/1000));t0=t;anda(m);$("rPos").value=1000*m/rt.total;if(m>=rt.total)return para();toca=requestAnimationFrame(q)};
+ toca=requestAnimationFrame(q);
+}
+function fechaRota(quieto){
+ if(!st.rota)return;para();st.rota=0;rt=null;gRota.clearLayers();$("rota").hidden=true;
+ if(location.hash.startsWith("#r"))history.replaceState(null,"",location.pathname+location.search);
+ if(!quieto){desenha();mostraVm();enquadra()}
+}
+let gps=false;
+map.on("locationfound",e=>{gGps.clearLayers();L.circle(e.latlng,{radius:e.accuracy,color:"#7c3aed",weight:1,fillOpacity:.12,interactive:false}).addTo(gGps);L.circleMarker(e.latlng,{radius:7,color:"#fff",weight:2,fillColor:"#7c3aed",fillOpacity:1,interactive:false}).addTo(gGps);if(gps===1){map.panTo(e.latlng);gps=true}});
+map.on("locationerror",()=>{desligaGps();$("rGps").textContent="Localização negada"});
+function desligaGps(){map.stopLocate();gGps.clearLayers();gps=false;$("rGps").textContent="Onde estou"}
+map.on("zoomend",setas);
+
 function montaPainel(){
+ $("vms").innerHTML=Object.keys(ESC).sort().map(v=>`<option value="${esc(v)}">${esc(ESC[v].e)}</option>`).join("");
  $("area").innerHTML=AREAS.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
  $("freqs").innerHTML=FREQ.map(([f,c],i)=>`<label class="chk"><input type="checkbox" id="fq${i}" value="${esc(f)}" checked><span class="cor" style="background:${c}"></span>${esc(f)}<em data-n="${esc(f)}"></em></label>`).join("");
 }
@@ -240,6 +385,14 @@ function aplicaUi(){
  $("cPol").checked=st.pol;$("cSar").checked=st.sar;document.querySelectorAll('input[name=base]').forEach(r=>r.checked=r.value===st.base);$("cRa").checked=st.ra;
 }
 function liga(){
+ $("fVm").addEventListener("submit",e=>{e.preventDefault();const t=$("vm").value.trim();if(!t){if(st.vm){limpaVm();desenha();enquadra()}return}
+  const v=achaVm(t);if(!v){$("msgVm").textContent="VM não encontrado na escala.";return}abreVm(v);$("vm").blur()});
+ for(const id of ["area","freqs","fTodas","fNenhuma"])$(id).addEventListener(id[0]==="f"&&id!=="freqs"?"click":"change",()=>{if(st.vm||st.rota)limpaVm()},true);
+ document.querySelectorAll('input[name=turno]').forEach(r=>r.addEventListener("change",()=>{if(st.vm||st.rota)limpaVm()},true));
+ $("rX").addEventListener("click",()=>fechaRota());$("rPlay").addEventListener("click",tocar);
+ $("rPos").addEventListener("input",e=>{para();anda(rt.total*e.target.value/1000)});
+ $("rGps").addEventListener("click",()=>{if(gps)return desligaGps();gps=1;$("rGps").textContent="Parar localização";map.locate({watch:true,enableHighAccuracy:true})});
+ document.addEventListener("click",e=>{const a=e.target.closest?.("[data-rota]");if(a){e.preventDefault();abreRota(+a.dataset.rota)}});
  $("area").addEventListener("change",e=>{st.area=e.target.value;desenha();enquadra()});
  document.querySelectorAll('input[name=turno]').forEach(r=>r.addEventListener("change",()=>{st.turno=r.value;desenha()}));
  $("freqs").addEventListener("change",()=>{st.freqs=FREQ.filter((f,i)=>$("fq"+i).checked).map(f=>f[0]);desenha()});
@@ -253,8 +406,8 @@ function liga(){
   e.preventDefault();const c=parseInt($("codigo").value.replace(/\D/g,""),10);
   const ok=dados.pol.some(f=>f.properties.c===c)||dados.sar.some(f=>f.properties.c===c);
   if(!ok){$("msg").textContent=$("codigo").value?"Circuito não encontrado.":"";return}
-  $("msg").textContent="";
-  const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30]});
+  $("msg").textContent="";if(st.vm||st.rota){limpaVm();desenha()}
+  const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30],animate:false});
   if(innerWidth<=800)abre(false);
  });
  $("abrir").addEventListener("click",()=>abre(!$("painel").classList.contains("on")));
@@ -262,15 +415,17 @@ function liga(){
  map.on("popupclose",()=>gSel.clearLayers());
 }
 function irHash(){
+ const h=location.hash.match(/^#(vm|r)(.+)$/i);
+ if(h&&dados.pol.length){if(h[1].toLowerCase()==="r"){if(+h[2]!==st.rota)abreRota(+h[2])}else{const v=achaVm(decodeURIComponent(h[2]));if(v&&v!==st.vm)abreVm(v)}return}
  const m=location.hash.match(/^#c(\d+)$/);if(!m||!dados.pol.length)return;
  const c=+m[1];if(!dados.pol.some(f=>f.properties.c===c))return;
- const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30]});
+ const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30],animate:false});
 }
 addEventListener("hashchange",irHash);
-function abre(on){$("painel").classList.toggle("on",on);$("abrir").setAttribute("aria-expanded",on);$("abrir").textContent=on?"Fechar":"Filtros"}
+function abre(on){$("painel").classList.toggle("on",on);$("abrir").setAttribute("aria-expanded",on);$("abrir").textContent=on?"Fechar":"Buscar"}
 function enquadra(){
  const fs=dados.pol.filter(f=>passa(f.properties));
- if(fs.length)map.fitBounds(L.geoJSON(fs).getBounds(),{padding:[20,20]});
+ if(fs.length)map.fitBounds(L.geoJSON(fs).getBounds(),{padding:[20,20],animate:false});
 }
 
 async function baixa(url,nome,prog){
@@ -299,7 +454,7 @@ async function start(salvo){
   dados.sar.forEach(f=>km[f.properties.c]=f.properties.m/1000);
   desenha();
   if(st.area)enquadra();else map.fitBounds(L.geoJSON(dados.pol).getBounds(),{padding:[20,20]});
-  irHash();
+  if(st.rota){const c=st.rota;mostraVm();abreRota(c)}else if(st.vm)abreVm(st.vm);else irHash();
   $("carga").hidden=true;
  }catch(err){$("carga").textContent="Não foi possível carregar o mapa ("+err.message+"). Recarregue a página."}
 }
