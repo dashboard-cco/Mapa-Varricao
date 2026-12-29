@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Mapa da varrição manual</title>
-<meta name="claude:search" content="Mapa interativo dos 650 circuitos de varrição manual, com o polígono de cada circuito e a linha da sarjeta sobre as ruas e os limites das regiões administrativas. A pessoa digita um VM e vê os circuitos dele em cada dia da semana, vê a rota sugerida para os varredores, filtra por região, turno e frequência, procura um circuito pelo código e clica nele para ver os dados ou abrir o ponto no satélite e no Street View do Google. Cores por frequência e tracejado no turno noturno, como num mapa de setorização ou num visualizador de SIG.">
+<meta name="claude:search" content="Mapa interativo dos 650 circuitos de varrição manual, com o polígono de cada circuito e a linha da sarjeta sobre as ruas e os limites das regiões administrativas. A pessoa digita um VM e vê os circuitos dele em cada dia da semana, filtra por região, turno e frequência, procura um circuito pelo código e clica nele para ver os dados ou abrir o ponto no satélite e no Street View do Google. Cores por frequência e tracejado no turno noturno, como num mapa de setorização ou num visualizador de SIG.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400&display=swap">
@@ -106,16 +106,7 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
 </header>
 <main>
  <div id="mapa" role="region" aria-label="Mapa dos circuitos"><div id="carga">Carregando o mapa…</div></div>
- <div id="rota" role="region" aria-label="Rota do circuito" hidden>
-  <button type="button" id="rX" aria-label="Fechar a rota">×</button>
-  <h2 id="rTit"></h2>
-  <p><span class="bola" style="background:#15803d">I</span><span id="rIni"></span></p>
-  <p><span class="bola" style="background:#b91c1c">F</span><span id="rFim"></span></p>
-  <p id="rKm"></p>
-  <input type="range" id="rPos" min="0" max="1000" value="0" aria-label="Posição na rota">
-  <div class="goo"><button type="button" id="rPlay">▶ Percorrer</button><a class="bt" id="rIr" target="_blank" rel="noopener">Ir ao início</a><button type="button" class="lin" id="rGps">Onde estou</button></div>
-  <p class="nota">Azul: varrendo, um varredor de cada lado da rua. Pontilhado: só andando. Rota sugerida; confira em campo.</p>
- </div>
+ <!--rota--><div id="rota" hidden><h2 id="rTit"></h2><i id="rX"></i><i id="rPlay"></i><i id="rPos"></i><i id="rGps"></i></div>
  <aside id="painel">
   <section>
    <div class="nums">
@@ -183,7 +174,7 @@ a.bt:hover{background:var(--teal);color:light-dark(#fff,#0d1416)}
    <label class="chk"><input type="checkbox" id="cRa" checked>Limites das regiões administrativas</label>
   </section>
   <section>
-   <p class="nota">Fonte: Poligono_Geral e Sargeta_Geral da pasta Argos (17/12/2026) e limites das RAs da base de Brasília. VM e dias: escala 5x2 nova (distribuição de 22/12/2026). Rotas: calculadas em 29/12/2026 sobre a rota planejada, do ponto de início ao de fim. Fundo: OpenStreetMap ou satélite da Esri. O desenho foi simplificado para a web; os KML do sistema não mudam.</p>
+   <p class="nota">Fonte: Poligono_Geral e Sargeta_Geral da pasta Argos (17/12/2026) e limites das RAs da base de Brasília. VM e dias: escala 5x2 nova (distribuição de 22/12/2026). Fundo: OpenStreetMap ou satélite da Esri. O desenho foi simplificado para a web; os KML do sistema não mudam.</p>
   </section>
  </aside>
 </main>
@@ -228,7 +219,7 @@ const sv=(la,lo)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint
 function popup(p,ll){
  const q=quem(p.c);
  const rows=[["Nome",p.c],...(q?[["Quem varre",q]]:[]),["Descrição",RA_DESC[p.ra]],...(p.a?[["Área",p.a]]:[]),["Tipo serviço","Varrição Manual"],["Código","I6"],["Frequência",p.f],["Turno",p.t],...(km[p.c]!=null?[["Sarjeta",fmt(km[p.c],2)+" km"]]:[])];
- return `<div class="pop"><h3>${esc(p.c)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table><div class="goo"><a class="bt" href="${esc(gm(ll.lat,ll.lng,18))}" target="_blank" rel="noopener">Satélite do Google</a><a class="bt" href="${esc(sv(ll.lat,ll.lng))}" target="_blank" rel="noopener">Street View</a><a class="bt" href="#r${p.c}" data-rota="${p.c}">Rota dos varredores</a></div></div>`;
+ return `<div class="pop"><h3>${esc(p.c)}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table><div class="goo"><a class="bt" href="${esc(gm(ll.lat,ll.lng,18))}" target="_blank" rel="noopener">Satélite do Google</a><a class="bt" href="${esc(sv(ll.lat,ll.lng))}" target="_blank" rel="noopener">Street View</a></div></div>`;
 }
 function marca(c,latlng){
  gSel.clearLayers();
@@ -295,10 +286,10 @@ function mostraVm(){
  const e=ESC[st.vm],s=semana(st.vm),cor=c=>COR[(dados.pol.find(f=>f.properties.c===c)||{properties:{}}).properties.f]||"#888";
  el.innerHTML=`<p class="vmt"><b>${esc(nomeVm(st.vm))}</b> · ${e.fol?"folguista":"equipe fixa"} ${esc(e.e)} · ${esc(e.t)}</p>`+
   (e.s.length>1?`<label for="sem" class="nota">Semana (o domingo muda)</label><select id="sem"><option value="0">Semana 1 (1º, 3º e 5º domingo)</option><option value="1">Semana 2 (2º e 4º domingo)</option></select>`:"")+
-  `<div class="dias">${s.map((c,i)=>typeof c==="number"?`<button type="button" data-c="${c}" class="${c===st.rota?"on":""}"><b>${DIA[i]}</b><span class="cor" style="background:${cor(c)}"></span>${c}<em>ver rota</em></button>`:`<button type="button" disabled><b>${DIA[i]}</b>${c==="R"?"Reserva":c==="FD"?"Folga do domingo":"Folga"}</button>`).join("")}</div>`+
+  `<div class="dias">${s.map((c,i)=>typeof c==="number"?`<button type="button" data-c="${c}" class="${c===st.rota?"on":""}"><b>${DIA[i]}</b><span class="cor" style="background:${cor(c)}"></span>${c}<em>ver no mapa</em></button>`:`<button type="button" disabled><b>${DIA[i]}</b>${c==="R"?"Reserva":c==="FD"?"Folga do domingo":"Folga"}</button>`).join("")}</div>`+
   `<div class="acoes"><button type="button" class="lin" id="vmX">Voltar a ver todos</button></div>`;
  if(e.s.length>1){$("sem").value=st.sem;$("sem").onchange=x=>{st.sem=+x.target.value;mostraVm()}}
- el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>abreRota(+b.dataset.c));
+ el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>vaiAo(+b.dataset.c));
  $("vmX").onclick=()=>{limpaVm();desenha();enquadra()};
  if(!st.rota)for(const c of doVm()){const f=dados.pol.find(f=>f.properties.c===c);if(!f)continue;
   const ds=[...new Set(e.s.flatMap(s=>s.flatMap((x,i)=>x===c?[i]:[])))].sort((a,b)=>a-b).map(i=>DIA[i]).join(", ");
@@ -307,7 +298,8 @@ function mostraVm(){
 function limpaVm(){st.vm="";st.sem=0;$("vm").value="";$("msgVm").textContent="";fechaRota(true);mostraVm();if(/^#(vm|r)/i.test(location.hash))history.replaceState(null,"",location.pathname+location.search)}
 function abreVm(v){fechaRota(true);map.closePopup();st.vm=v;st.sem=0;$("vm").value=v;$("msgVm").textContent="";history.replaceState(null,"","#vm"+v);mostraVm();desenha();enquadra()}
 
-// ---- rota dos varredores ----
+const vaiAo=c=>{const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30],animate:false});if(innerWidth<=800)abre(false)};
+// ---- rota (desligada) ----
 let rt=null,toca=0,prontas=null;
 const carregaRotas=()=>prontas??=new Promise((ok,no)=>{const e=document.createElement("script");e.src="rotas.js?v=2912";e.onload=()=>ok();e.onerror=()=>{prontas=null;no(new Error("rotas.js"))};document.head.append(e)});
 function decod(t){const o=[];let i=0,a=0,b=0;const n=()=>{let r=0,s=0,c;do{c=t.charCodeAt(i++)-63;r|=(c&31)<<s;s+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<t.length){a+=n();b+=n();o.push([a/1e6,b/1e6])}return o}
@@ -416,7 +408,7 @@ function liga(){
 }
 function irHash(){
  const h=location.hash.match(/^#(vm|r)(.+)$/i);
- if(h&&dados.pol.length){if(h[1].toLowerCase()==="r"){if(+h[2]!==st.rota)abreRota(+h[2])}else{const v=achaVm(decodeURIComponent(h[2]));if(v&&v!==st.vm)abreVm(v)}return}
+ if(h&&dados.pol.length){if(h[1].toLowerCase()==="r"){}else{const v=achaVm(decodeURIComponent(h[2]));if(v&&v!==st.vm)abreVm(v)}return}
  const m=location.hash.match(/^#c(\d+)$/);if(!m||!dados.pol.length)return;
  const c=+m[1];if(!dados.pol.some(f=>f.properties.c===c))return;
  const g=marca(c);map.fitBounds(g.getBounds(),{maxZoom:17,padding:[30,30],animate:false});
@@ -454,7 +446,7 @@ async function start(salvo){
   dados.sar.forEach(f=>km[f.properties.c]=f.properties.m/1000);
   desenha();
   if(st.area)enquadra();else map.fitBounds(L.geoJSON(dados.pol).getBounds(),{padding:[20,20]});
-  if(st.rota){const c=st.rota;mostraVm();abreRota(c)}else if(st.vm)abreVm(st.vm);else irHash();
+  if(st.vm)abreVm(st.vm);else irHash();
   $("carga").hidden=true;
  }catch(err){$("carga").textContent="Não foi possível carregar o mapa ("+err.message+"). Recarregue a página."}
 }
